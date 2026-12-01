@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>LocalTune for Alexa — Self-Hosted Music Server</title>
+  <link rel="icon" type="image/png" href="icon-512.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html">
+        <img src="icon-512.png" alt="" width="36" height="36">
+        <span>LocalTune for Alexa</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html" aria-current="page">Overview</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Use</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>LocalTune for Alexa</h1>
+      <p class="muted">
+        A zero-subscription, self-hosted local music server and personal Amazon Alexa
+        <code>AudioPlayer</code> skill. Stream your own MP3, FLAC, M4A, OGG, WAV, and playlist
+        collections directly to your Echo devices over a private HTTPS tunnel.
+      </p>
+    </section>
+
+    <div class="grid">
+      <article class="card">
+        <h2>Key Capabilities</h2>
+        <ul>
+          <li>Indexes local audio folders with cover art &amp; SQLite FTS5 voice search.</li>
+          <li>Imports <code>.m3u</code>, <code>.m3u8</code>, and iTunes <code>Library.xml</code> playlists.</li>
+          <li>On-the-fly FFmpeg MP3 transcoding for FLAC, OGG, Opus, and WAV files.</li>
+          <li>HMAC-SHA256 signed temporary stream URLs &amp; Amazon request signature verification.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>Voice Commands</h2>
+        <ul>
+          <li><em>"Alexa, open local tune"</em></li>
+          <li><em>"Alexa, ask local tune to play &lt;song&gt;"</em></li>
+          <li><em>"Alexa, ask local tune to play artist &lt;artist&gt;"</em></li>
+          <li><em>"Alexa, ask local tune to play playlist &lt;name&gt;"</em></li>
+          <li><em>"Alexa, ask local tune to shuffle my music"</em></li>
+          <li><em>"Alexa, next / previous / pause / resume / loop on"</em></li>
+        </ul>
+      </article>
+    </div>
+
+    <article class="card">
+      <h2>Skill Documentation &amp; Compliance</h2>
+      <p>
+        LocalTune runs exclusively on your own hardware with no third-party cloud storage or
+        subscriptions. Review our <a href="privacy.html">Privacy Policy</a> and
+        <a href="terms.html">Terms of Use</a>.
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    LocalTune for Alexa • <a href="privacy.html">Privacy Policy</a> • <a href="terms.html">Terms of Use</a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Privacy Policy — LocalTune for Alexa</title>
+  <link rel="icon" type="image/png" href="icon-512.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html">
+        <img src="icon-512.png" alt="" width="36" height="36">
+        <span>LocalTune for Alexa</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html">Overview</a>
+        <a href="privacy.html" aria-current="page">Privacy Policy</a>
+        <a href="terms.html">Terms of Use</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="card">
+      <h1>Privacy Policy</h1>
+      <p class="muted">Effective Date: December 1, 2026</p>
+
+      <h2>1. Overview</h2>
+      <p>
+        <strong>LocalTune for Alexa</strong> is a self-hosted personal media server operated by the
+        user on their own hardware. It is designed solely to stream locally stored audio files to
+        Amazon Alexa devices owned or authorized by the operator.
+      </p>
+
+      <h2>2. Information We Do Not Collect</h2>
+      <ul>
+        <li>LocalTune does <strong>not</strong> collect, store, sell, or share personal information, names, email addresses, or location data.</li>
+        <li>LocalTune does <strong>not</strong> include advertising, analytics, or third-party tracking SDKs.</li>
+        <li>LocalTune does <strong>not</strong> transmit your music library metadata to external third-party servers.</li>
+      </ul>
+
+      <h2>3. Voice Requests &amp; Playback State</h2>
+      <p>
+        When you invoke the skill on an Alexa-enabled device, Amazon Alexa converts your voice
+        command into an Alexa Skills Kit (ASK) request sent to your self-hosted HTTPS endpoint.
+        LocalTune processes the requested song, artist, album, genre, or playlist locally and
+        stores temporary playback queue state (track index, playback offset, shuffle, and loop
+        settings) in a local SQLite database on your computer solely to support resume, next, and
+        previous playback controls.
+      </p>
+
+      <h2>4. Security</h2>
+      <p>
+        Incoming Alexa requests are verified against Amazon's official request signature and
+        timestamp headers. Audio stream and artwork URLs are protected with expiring HMAC-SHA256
+        tokens, and the local management dashboard is restricted to loopback requests.
+      </p>
+
+      <h2>5. Contact</h2>
+      <p>
+        Because this software is self-hosted by each operator, all data remains on your own local
+        machine and can be deleted at any time by removing the local <code>data/</code> directory.
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    LocalTune for Alexa • <a href="index.html">Overview</a> • <a href="terms.html">Terms of Use</a>
+  </footer>
+</body>
+</html>

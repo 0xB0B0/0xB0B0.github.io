@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>LocalTune for Alexa — Self-Hosted Music Server</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">LT</div>
+        <div>
+          <h1>LocalTune for Alexa</h1>
+          <p class="subtitle">Zero-subscription self-hosted Echo AudioPlayer server</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Dashboard sections">
+        <button type="button" class="nav-tab is-active" data-tab="overview" aria-current="page">Overview</button>
+        <button type="button" class="nav-tab" data-tab="library">Library</button>
+        <button type="button" class="nav-tab" data-tab="playlists">Playlists</button>
+        <button type="button" class="nav-tab" data-tab="folders">Folders</button>
+        <button type="button" class="nav-tab" data-tab="alexa">Alexa &amp; Simulator</button>
+        <button type="button" class="nav-tab" data-tab="settings">Settings &amp; Logs</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-quick-scan" class="btn btn-primary">Scan Library</button>
+      </div>
+    </header>
+
+    <div id="scan-banner" class="scan-banner" hidden>
+      <div class="scan-banner-row">
+        <strong id="scan-status-text">Scanning music folders…</strong>
+        <span id="scan-progress-numbers">0 / 0</span>
+      </div>
+      <progress id="scan-progress-bar" max="100" value="0"></progress>
+    </div>
+
+    <main class="main-content">
+      <!-- OVERVIEW TAB -->
+      <section id="tab-overview" class="tab-panel is-active" aria-labelledby="heading-overview">
+        <h2 id="heading-overview" class="section-heading">Overview</h2>
+
+        <div class="kpi-grid">
+          <article class="card kpi-card">
+            <span class="kpi-label">Tracks</span>
+            <strong class="kpi-value" id="stat-tracks">0</strong>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Artists</span>
+            <strong class="kpi-value" id="stat-artists">0</strong>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Albums</span>
+            <strong class="kpi-value" id="stat-albums">0</strong>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Playlists</span>
+            <strong class="kpi-value" id="stat-playlists">0</strong>
+          </article>
+          <article class="card kpi-card">
+            <span class="kpi-label">Watched Folders</span>
+            <strong class="kpi-value" id="stat-folders">0</strong>
+          </article>
+        </div>
+
+        <div class="two-col-grid">
+          <article class="card">
+            <h3>Now Playing &amp; Local Preview</h3>
+            <div class="now-playing">
+              <img id="player-art" class="album-art" alt="" hidden>
+              <div id="player-art-placeholder" class="album-art-placeholder" aria-hidden="true">♪</div>
+              <div class="now-playing-meta">
+                <p id="player-title" class="track-title">No track selected</p>
+                <p id="player-subtitle" class="muted">Click Play on any track or use the Alexa Simulator</p>
+                <p id="alexa-device-state" class="badge-row"></p>
+              </div>
+            </div>
+            <audio id="audio-preview" controls preload="none" class="audio-player"></audio>
+            <div class="playback-controls-bar">
+              <label class="field-group grow">
+                <span class="field-label">Alexa Playback Target</span>
+                <select id="playback-device-select" aria-label="Target Alexa device">
+                  <option value="__all__">All Echo Devices &amp; Defaults</option>
+                </select>
+              </label>
+              <div class="button-row">
+                <button type="button" id="btn-toggle-shuffle" class="btn btn-sm" aria-pressed="false">Shuffle: Off</button>
+                <button type="button" id="btn-cycle-loop" class="btn btn-sm" aria-pressed="false">Loop: Off</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Readiness Checklist</h3>
+            <ul class="checklist" id="readiness-list">
+              <li id="check-folders">Checking music folders…</li>
+              <li id="check-ffmpeg">Checking FFmpeg transcoder…</li>
+              <li id="check-tunnel">Checking HTTPS tunnel URL…</li>
+              <li id="check-skill">Checking Alexa Skill config…</li>
+            </ul>
+            <div class="card-actions">
+              <button type="button" class="btn btn-secondary" data-jump-tab="folders">Manage Folders</button>
+              <button type="button" class="btn btn-secondary" data-jump-tab="alexa">Open Alexa Setup</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- LIBRARY TAB -->
+      <section id="tab-library" class="tab-panel" aria-labelledby="heading-library" hidden>
+        <div class="section-header-row">
+          <h2 id="heading-library" class="section-heading">Music Library</h2>
+          <div class="button-row">
+            <span id="library-total-badge" class="pill">0 tracks</span>
+            <button type="button" id="btn-create-playlist-from-filter" class="btn btn-primary">Create Playlist from Filter</button>
+          </div>
+        </div>
+
+        <form id="library-filter-form" class="filter-bar">
+          <label class="field-group grow">
+            <span class="field-label">Search</span>
+            <input type="search" id="filter-q" placeholder="Search title, artist, album, genre…">
+          </label>
+          <label class="field-group">
+            <span class="field-label">Artist</span>
+            <select id="filter-artist">
+              <option value="">All Artists</option>
+            </select>
+          </label>
+          <label class="field-group">
+            <span class="field-label">Album</span>
+            <select id="filter-album">
+              <option value="">All Albums</option>
+            </select>
+          </label>
+          <label class="field-group">
+            <span class="field-label">Genre</span>
+            <select id="filter-genre">
+              <option value="">All Genres</option>
+            </select>
+          </label>
+          <div class="filter-actions">
+            <button type="button" id="btn-clear-filters" class="btn btn-secondary">Reset</button>
+          </div>
+        </form>
+
+        <div id="library-selection-bar" class="selection-bar" hidden>
+          <strong id="selection-count-label">0 selected</strong>
+          <div class="button-row">
+            <button type="button" id="btn-create-playlist-selected" class="btn btn-sm btn-primary">Create Playlist from Selected</button>
+            <button type="button" id="btn-add-selected-to-playlist" class="btn btn-sm btn-secondary">Add Selected to Playlist</button>
+            <button type="button" id="btn-clear-selection" class="btn btn-sm btn-secondary">Clear Selection</button>
+          </div>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="tracks-table-caption" class="table-wrapper">
+          <table id="tracks-table">
+            <caption id="tracks-table-caption" class="visually-hidden">Indexed local audio tracks</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="col-select">
+                  <input type="checkbox" id="select-all-visible" aria-label="Select all visible tracks">
+                </th>
+                <th scope="col">Title</th>
+                <th scope="col">Artist</th>
+                <th scope="col">Album</th>
+                <th scope="col">Genre</th>
+                <th scope="col">Format</th>
+                <th scope="col">Duration</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tracks-tbody">
+              <tr>
+                <td colspan="8" class="empty-cell">No tracks indexed yet. Add a folder and run a scan.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div id="library-pagination" class="pagination-bar" hidden>
+          <span id="library-page-info" class="muted"></span>
+          <div class="button-row">
+            <button type="button" id="btn-page-prev" class="btn btn-sm btn-secondary">Previous</button>
+            <button type="button" id="btn-page-next" class="btn btn-sm btn-secondary">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PLAYLISTS TAB -->
+      <section id="tab-playlists" class="tab-panel" aria-labelledby="heading-playlists" hidden>
+        <div class="section-header-row">
+          <h2 id="heading-playlists" class="section-heading">Playlists</h2>
+          <div class="button-row">
+            <button type="button" id="btn-open-itunes-dialog" class="btn btn-secondary">Import iTunes XML</button>
+            <button type="button" id="btn-open-create-playlist" class="btn btn-primary">New Playlist</button>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <article class="card">
+            <h3>All Playlists</h3>
+            <ul id="playlists-list" class="item-list"></ul>
+          </article>
+
+          <article class="card">
+            <div class="section-header-row">
+              <h3 id="playlist-detail-title">Select a playlist</h3>
+              <button type="button" id="btn-delete-playlist" class="btn btn-danger" hidden>Delete</button>
+            </div>
+            <ol id="playlist-tracks-list" class="track-ol"></ol>
+          </article>
+        </div>
+      </section>
+
+      <!-- FOLDERS TAB -->
+      <section id="tab-folders" class="tab-panel" aria-labelledby="heading-folders" hidden>
+        <div class="section-header-row">
+          <h2 id="heading-folders" class="section-heading">Watched Music Folders</h2>
+          <div class="button-row">
+            <button type="button" id="btn-scan-folders" class="btn btn-secondary">Scan Now</button>
+            <button type="button" id="btn-open-add-folder" class="btn btn-primary">Add Folder</button>
+          </div>
+        </div>
+
+        <article class="card">
+          <ul id="folders-list" class="item-list"></ul>
+        </article>
+      </section>
+
+      <!-- ALEXA & SIMULATOR TAB -->
+      <section id="tab-alexa" class="tab-panel" aria-labelledby="heading-alexa" hidden>
+        <h2 id="heading-alexa" class="section-heading">Alexa Setup &amp; Voice Simulator</h2>
+
+        <div class="two-col-grid">
+          <article class="card">
+            <h3>Voice Simulator</h3>
+            <p class="muted">Test voice commands locally and hear the exact stream URL Alexa receives.</p>
+            <form id="simulator-form" class="stack-form">
+              <label class="field-group">
+                <span class="field-label">Say to Alexa</span>
+                <div class="inline-input-row">
+                  <input type="text" id="sim-utterance" placeholder="e.g. play artist Synth Runner" required>
+                  <button type="submit" class="btn btn-primary">Send</button>
+                </div>
+              </label>
+            </form>
+
+            <div class="chip-row" aria-label="Quick sample commands">
+              <button type="button" class="chip" data-sim="launch">Launch</button>
+              <button type="button" class="chip" data-sim="shuffle my music">Shuffle my music</button>
+              <button type="button" class="chip" data-sim="what's playing">What's playing</button>
+              <button type="button" class="chip" data-sim="next">Next</button>
+              <button type="button" class="chip" data-sim="pause">Pause</button>
+              <button type="button" class="chip" data-sim="resume">Resume</button>
+            </div>
+
+            <div id="sim-result" class="sim-output" hidden>
+              <p><strong>Alexa Speech:</strong> <span id="sim-speech"></span></p>
+              <p><strong>Directive:</strong> <code id="sim-directive">None</code></p>
+              <details>
+                <summary>Raw ASK v2 Response JSON</summary>
+                <pre id="sim-json" class="code-block"></pre>
+              </details>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Zero-Cost Alexa Skill Setup</h3>
+            <ol class="setup-steps">
+              <li>
+                <strong>Start Cloudflare Tunnel:</strong><br>
+                <code>cloudflared tunnel --url http://127.0.0.1:<span id="setup-port">52050</span></code>
+              </li>
+              <li>
+                <strong>Save Public HTTPS URL:</strong><br>
+                Paste the <code>https://...</code> URL into <em>Settings &amp; Logs → Public Base URL</em>.
+              </li>
+              <li>
+                <strong>Create Free Skill in Amazon Developer Console:</strong><br>
+                Choose <em>Custom</em> + <em>Provision your own</em>, enable <strong>Interfaces → Audio Player</strong>, and paste the Interaction Model below into <strong>JSON Editor</strong>.
+              </li>
+              <li>
+                <strong>Configure HTTPS Endpoint &amp; Keep in Development Mode:</strong><br>
+                Point Default Region to <code id="setup-endpoint-preview">https://&lt;your-tunnel&gt;/alexa</code> and set testing to <strong>Development</strong> (works permanently on your Echo devices at \$0/month).
+              </li>
+            </ol>
+            <div class="button-row">
+              <button type="button" id="btn-copy-model" class="btn btn-primary">Copy Interaction Model JSON</button>
+              <button type="button" id="btn-download-model" class="btn btn-secondary">Download JSON</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SETTINGS & LOGS TAB -->
+      <section id="tab-settings" class="tab-panel" aria-labelledby="heading-settings" hidden>
+        <h2 id="heading-settings" class="section-heading">Settings &amp; Activity Logs</h2>
+
+        <div class="two-col-grid">
+          <article class="card">
+            <h3>Server &amp; Alexa Settings</h3>
+            <form id="settings-form" class="stack-form">
+              <label class="field-group">
+                <span class="field-label">Public Base URL (Cloudflare Tunnel HTTPS URL)</span>
+                <input type="url" id="set-publicBaseUrl" placeholder="https://example.trycloudflare.com">
+              </label>
+
+              <label class="field-group">
+                <span class="field-label">Alexa Invocation Name</span>
+                <input type="text" id="set-invocationName" placeholder="local tune">
+              </label>
+
+              <label class="field-group">
+                <span class="field-label">Allowed Skill ID (optional strict filter)</span>
+                <input type="text" id="set-allowedSkillId" placeholder="amzn1.ask.skill.xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+              </label>
+
+              <div class="two-col-compact">
+                <label class="field-group">
+                  <span class="field-label">Transcode MP3 Bitrate</span>
+                  <select id="set-transcodeBitrate">
+                    <option value="128k">128 kbps</option>
+                    <option value="192k">192 kbps (Recommended)</option>
+                    <option value="256k">256 kbps</option>
+                    <option value="320k">320 kbps</option>
+                  </select>
+                </label>
+
+                <label class="field-group">
+                  <span class="field-label">Theme Preference</span>
+                  <select id="set-theme">
+                    <option value="system">System Default</option>
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="set-verifyAlexaSignature">
+                <span>Verify Amazon Alexa Signatures &amp; Timestamps (keep enabled for real Echo use)</span>
+              </label>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="set-autoWatch">
+                <span>Automatically watch music folders for new or deleted files</span>
+              </label>
+
+              <div class="button-row">
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+              </div>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="section-header-row">
+              <h3>Recent Activity Logs</h3>
+              <button type="button" id="btn-refresh-logs" class="btn btn-secondary">Refresh</button>
+            </div>
+            <ul id="logs-list" class="logs-list"></ul>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- NATIVE MODAL DIALOGS -->
+  <dialog id="dialog-add-folder" closedby="any" aria-labelledby="dialog-add-folder-title">
+    <h1 id="dialog-add-folder-title">Add Music Folder</h1>
+    <form method="dialog" id="form-add-folder" class="stack-form">
+      <label class="field-group">
+        <span class="field-label">Full Directory Path</span>
+        <input type="text" id="input-folder-path" placeholder="e.g. D:\Music" required autofocus>
+      </label>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" formnovalidate class="btn btn-secondary">Cancel</button>
+        <button type="submit" value="confirm" class="btn btn-primary">Add Folder</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-create-playlist" closedby="any" aria-labelledby="dialog-create-playlist-title">
+    <h1 id="dialog-create-playlist-title">Create Playlist</h1>
+    <form method="dialog" id="form-create-playlist" class="stack-form">
+      <p id="create-playlist-summary" class="muted" hidden></p>
+      <label class="field-group">
+        <span class="field-label">Playlist Name</span>
+        <input type="text" id="input-playlist-name" placeholder="e.g. Late Night Focus" required autofocus>
+      </label>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" formnovalidate class="btn btn-secondary">Cancel</button>
+        <button type="submit" value="confirm" class="btn btn-primary">Create</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-itunes-import" closedby="any" aria-labelledby="dialog-itunes-title">
+    <h1 id="dialog-itunes-title">Import iTunes Library XML</h1>
+    <form method="dialog" id="form-itunes-import" class="stack-form">
+      <label class="field-group">
+        <span class="field-label">Path to iTunes Music Library.xml</span>
+        <input type="text" id="input-itunes-path" placeholder="C:\Users\You\Music\iTunes\iTunes Music Library.xml" required autofocus>
+      </label>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" formnovalidate class="btn btn-secondary">Cancel</button>
+        <button type="submit" value="confirm" class="btn btn-primary">Import Playlists</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-add-to-playlist" closedby="any" aria-labelledby="dialog-add-to-playlist-title">
+    <h1 id="dialog-add-to-playlist-title">Add to Playlist</h1>
+    <form method="dialog" id="form-add-to-playlist" class="stack-form">
+      <p id="add-to-playlist-track-name" class="muted"></p>
+      <label class="field-group">
+        <span class="field-label">Target Manual Playlist</span>
+        <select id="select-target-playlist" required autofocus></select>
+      </label>
+      <label id="new-playlist-inline-group" class="field-group" hidden>
+        <span class="field-label">New Playlist Name</span>
+        <input type="text" id="input-inline-playlist-name" placeholder="e.g. Road Trip Mix">
+      </label>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" formnovalidate class="btn btn-secondary">Cancel</button>
+        <button type="submit" value="confirm" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-confirm" aria-labelledby="dialog-confirm-title">
+    <h1 id="dialog-confirm-title">Confirm Action</h1>
+    <p id="dialog-confirm-message"></p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" autofocus class="btn btn-secondary">Cancel</button>
+      <button type="submit" value="confirm" class="btn btn-danger">Delete</button>
+    </form>
+  </dialog>
+
+  <!-- TOAST REGION + LIVE ANNOUNCER FALLBACK -->
+  <div id="toast-region" role="region" aria-label="Notifications"></div>
+  <p class="visually-hidden">Screen reader announcements</p>
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
